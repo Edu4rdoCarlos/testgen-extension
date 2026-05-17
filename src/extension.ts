@@ -1,89 +1,35 @@
 import * as vscode from "vscode";
-import { analyzeFeatureText, analyzeFeatureJson } from "./api";
-import { showResultPanel } from "./panel";
+import { TestGenChatProvider } from "./chatProvider";
 
 export function activate(context: vscode.ExtensionContext) {
-  // Command 1: analyze selected text (or prompt for input)
-  const analyzeText = vscode.commands.registerCommand(
-    "testgen.analyzeText",
-    async () => {
+  const provider = new TestGenChatProvider(context.extensionUri);
+
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(
+      TestGenChatProvider.viewId,
+      provider
+    )
+  );
+
+  // Ctrl+Shift+P command — opens chat with empty input
+  context.subscriptions.push(
+    vscode.commands.registerCommand("testgen.analyzeText", () => {
+      vscode.commands.executeCommand("testgen.chatView.focus");
+    })
+  );
+
+  // Right-click on selected text — sends selection directly to chat
+  context.subscriptions.push(
+    vscode.commands.registerCommand("testgen.analyzeSelection", () => {
       const editor = vscode.window.activeTextEditor;
-      let rawText = editor?.document.getText(editor.selection).trim();
-
-      if (!rawText) {
-        rawText = await vscode.window.showInputBox({
-          prompt: "Descreva a feature em texto livre",
-          placeHolder:
-            "Ex: Tela de cadastro onde o usuário informa nome, e-mail e senha...",
-        });
+      const selected = editor?.document.getText(editor.selection).trim();
+      if (selected) {
+        provider.sendTextToChat(selected);
+      } else {
+        vscode.commands.executeCommand("testgen.chatView.focus");
       }
-
-      if (!rawText) {
-        return;
-      }
-
-      await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: "TestGen: analisando feature...",
-          cancellable: false,
-        },
-        async () => {
-          try {
-            const result = await analyzeFeatureText(rawText!);
-            showResultPanel(result, context);
-          } catch (err: any) {
-            vscode.window.showErrorMessage(
-              `TestGen: erro ao chamar a API — ${err.message}`
-            );
-          }
-        }
-      );
-    }
+    })
   );
-
-  // Command 2: analyze via JSON input (paste structured payload)
-  const analyzeJson = vscode.commands.registerCommand(
-    "testgen.analyzeJson",
-    async () => {
-      const input = await vscode.window.showInputBox({
-        prompt: 'Cole o JSON da feature (campos: feature_name, description, business_rules, dependencies)',
-        placeHolder: '{"feature_name": "...", "description": "...", "business_rules": [], "dependencies": []}',
-      });
-
-      if (!input) {
-        return;
-      }
-
-      let payload: any;
-      try {
-        payload = JSON.parse(input);
-      } catch {
-        vscode.window.showErrorMessage("TestGen: JSON inválido.");
-        return;
-      }
-
-      await vscode.window.withProgress(
-        {
-          location: vscode.ProgressLocation.Notification,
-          title: "TestGen: analisando feature...",
-          cancellable: false,
-        },
-        async () => {
-          try {
-            const result = await analyzeFeatureJson(payload);
-            showResultPanel(result, context);
-          } catch (err: any) {
-            vscode.window.showErrorMessage(
-              `TestGen: erro ao chamar a API — ${err.message}`
-            );
-          }
-        }
-      );
-    }
-  );
-
-  context.subscriptions.push(analyzeText, analyzeJson);
 }
 
 export function deactivate() {}
