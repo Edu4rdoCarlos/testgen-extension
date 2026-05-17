@@ -1,0 +1,49 @@
+{
+  "name": "testgen-extension",
+  "displayName": "TestGen — Test Documentation Generator",
+  "description": "Generates test documentation for features using the TestDoc Agent API.",
+  "version": "0.1.0",
+  "publisher": "testgen",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "testgen.analyzeText",
+        "title": "TestGen: Analyze Feature (text)"
+      },
+      {
+        "command": "testgen.analyzeJson",
+        "title": "TestGen: Analyze Feature (JSON)"
+      }
+    ],
+    "configuration": {
+      "title": "TestGen",
+      "properties": {
+        "testgen.apiUrl": {
+          "type": "string",
+          "default": "http://localhost:8000",
+          "description": "Base URL of the TestDoc Agent API."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  },
+  "dependencies": {
+    "axios": "^1.7.0"
+  }
+}
